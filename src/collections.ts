@@ -23,12 +23,19 @@ Fiber.setRefusedAwaitHandler((reason, refusal) => {
 	console.error(reason);
 });
 
+/**
+ * Above zero while a cursor's *Async method runs its synchronous counterpart: Meteor's
+ * fetchAsync, mapAsync and forEachAsync are `this.fetch()` and so on, and must still return
+ * a promise, also in a fiber.
+ */
+let inAsyncCursorMethod = 0;
+
 const fiberify = <This, Args extends unknown[], R>(
 	method: (this: This, ...args: Args) => R,
 	fiberMethod: (this: This, ...args: Args) => R | PromiseLike<R> = method,
 ) =>
 	function (this: This, ...args: Args): R {
-		if (!Fiber.inFiber()) {
+		if (!Fiber.inFiber() || inAsyncCursorMethod > 0) {
 			return method.apply(this, args);
 		}
 
@@ -48,12 +55,19 @@ type WriteCallback = (error: unknown, result?: unknown) => void;
  * exception in the callback is logged, as on Meteor 2.
  */
 function callAfterWrite(write: () => unknown, callback: WriteCallback) {
+	const logError = (error: unknown) =>
+		Meteor._debug("Exception in callback of async function:", error);
 	const callLater = (...callbackArgs: [unknown, unknown?]) =>
 		Promise.resolve()
-			.then(() => Fiber.run(() => callback(...callbackArgs)))
-			.catch((error) =>
-				Meteor._debug("Exception in callback of async function:", error),
-			);
+			.then(() =>
+				Fiber.run(() => {
+					// An async callback's promise is not Fiber.run's to return (it refuses
+					// one); its rejection is logged like a throw.
+					const returned: unknown = callback(...callbackArgs);
+					if (isThenable(returned)) Promise.resolve(returned).catch(logError);
+				}),
+			)
+			.catch(logError);
 	let result: unknown;
 
 	try {
@@ -255,6 +269,29 @@ for (const methodName of ASYNC_CURSOR_METHODS) {
 	}
 
 	let method = fiberify(prevMethod, asyncMethod);
+
+	if (methodName !== "count") {
+		// fetchAsync() is Meteor's `this.fetch()`: run it with the fiber patch off, so that it
+		// returns a promise in a fiber too (`fetchAsync().then(...)` in a method). The call
+		// still goes through any wrapper installed on `fetch` (montiapm:agent).
+		const asyncName = getAsyncMethodName(methodName);
+		const prevAsync = Cursor.prototype[asyncName];
+		if (typeof prevAsync === "function") {
+			Cursor.prototype[asyncName] = function (
+				this: unknown,
+				...args: unknown[]
+			) {
+				inAsyncCursorMethod++;
+				let result: unknown;
+				try {
+					result = prevAsync.apply(this as never, args as never);
+				} finally {
+					inAsyncCursorMethod--;
+				}
+				return Promise.resolve(result);
+			};
+		}
+	}
 
 	// Packages that load later, such as montiapm:agent, replace cursor methods with async
 	// wrappers. Wrap each replacement as well, so it still returns a value inside a fiber.

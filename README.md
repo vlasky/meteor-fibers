@@ -239,6 +239,19 @@ module.exports = defineConfig((Meteor) => ({
 app's `node_modules`, and leaves a module alone if it has no `async` or Rspack builds it for
 the web.
 
+## Known issues
+
+Inherited from `winstonpos:fibers` (on x64 Linux there too):
+
+- **Compiled `return` waits inside `try`.** `return x` in a compiled async function waits for
+  `x` where it stands, like `return await x`, so `try { return p } finally { resolve(p) }`
+  never settles (natively it does).
+- **Compiled async `find` hooks of `matb33:collection-hooks`** are plain functions to it (it
+  looks at `constructor.name`), so it neither refuses nor awaits them as it does native async
+  hooks: a compiled `before.find` hook that awaits may run after the query.
+- **Compiled `for await`** calls the iterator's `return()` with one argument on `break`
+  (natively none), and reads `value` from the final result.
+
 ## Unhandled rejections
 
 The package registers a `Fiber.setRefusedAwaitHandler` that logs the refusal, including its

@@ -17,10 +17,31 @@ async function compiled() {
 }
 
 Meteor.methods({
+	// Async code in a method: the *Async cursor methods still return promises.
+	asyncCursor() {
+		const cursor = () => Items.find({ _id: "a" });
+		return Promise.all([
+			cursor()
+				.fetchAsync()
+				.then((rows) => rows.length),
+			cursor()
+				.mapAsync((row) => row.n)
+				.then((ns) => ns[0]),
+			cursor()
+				.forEachAsync(() => {})
+				.then(() => "each"),
+			cursor()
+				.countAsync()
+				.then((n) => n),
+		]);
+	},
 	// Method handlers run in a fiber: synchronous calls as on Meteor 2.
 	syncMethod() {
 		Items.upsert({ _id: "m" }, { $set: { n: 2 } });
-		return [Items.findOne({ _id: "m" }).n, Items.find().count()];
+		return [
+			Items.findOne({ _id: "m" }).n,
+			Items.find({ _id: { $in: ["a", "m"] } }).count(),
+		];
 	},
 });
 
@@ -30,17 +51,24 @@ Meteor.startup(async () => {
 		results.run = await Fiber.run(() => {
 			Items.remove({});
 			Items.insert({ _id: "a", n: 1 });
-			return Items.find()
+			// An async write callback: runs after the write, and logs nothing (check.mjs).
+			Items.insert({ _id: "cb", n: 0 }, async () => {
+				await tick();
+				Items.remove({ _id: "cb" });
+			});
+			return Items.find({ _id: "a" })
 				.fetch()
 				.map((item) => item.n);
 		});
 		results.compiled = await compiled();
 		results.method = await Meteor.callAsync("syncMethod");
+		results.asyncCursor = await Meteor.callAsync("asyncCursor");
 		results.outside = Array.isArray(await Items.find().fetch());
 		const expected = {
 			run: [1],
 			compiled: [1, 1, true],
 			method: [2, 2],
+			asyncCursor: [1, 1, "each", 1],
 			outside: true,
 		};
 		const ok = JSON.stringify(results) === JSON.stringify(expected);

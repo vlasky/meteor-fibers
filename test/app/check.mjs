@@ -57,4 +57,9 @@ const run = meteor(["run", "--once", "--port", port], app, true);
 const output = `${run.stdout}${run.stderr}`;
 const line = output.split(/\r?\n/).find((l) => l.includes("APP-CHECK"));
 console.log(line ?? "APP-CHECK line not found");
-process.exit(line?.includes("APP-CHECK PASS") ? 0 : 1);
+// Nothing the package should not log (an async write callback's promise refused by Fiber.run).
+const unexpected = output.match(
+	/.*(ERR_FIBER_RUN_RETURNED_PROMISE|Exception in callback).*/,
+)?.[0];
+if (unexpected) console.log(`unexpected output: ${unexpected}`);
+process.exit(line?.includes("APP-CHECK PASS") && !unexpected ? 0 : 1);
