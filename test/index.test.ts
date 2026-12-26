@@ -181,7 +181,7 @@ describe("meteor-fibers", () => {
 					assert.deepEqual(Collection.find({ _id: "test" }).fetch(), [result]);
 				}));
 
-			it("an *Async cursor method that yields leaves other fibers' synchronous calls alone", async () => {
+			it("an *Async cursor method that yields leaves other fibers' synchronous calls alone, also on its cursor", async () => {
 				const original = Cursor.prototype.fetch;
 				let release = () => {};
 				const gate = new Promise<void>((resolve) => {
@@ -197,17 +197,42 @@ describe("meteor-fibers", () => {
 					return original?.apply(this as never, args as never);
 				};
 				try {
-					const first = Fiber.run(() =>
-						Fiber.await(Collection.find({ _id: "test" }).fetchAsync()),
-					);
-					const second = await Fiber.run(() =>
+					const shared = Collection.find({ _id: "test" });
+					const first = Fiber.run(() => Fiber.await(shared.fetchAsync()));
+					const [other, count] = await Fiber.run(() => [
 						Collection.findOne({ _id: "test" }),
-					);
+						shared.count(),
+					]);
 					release();
-					assert.deepEqual(second, { _id: "test", extraProp: 1 });
+					assert.deepEqual(other, { _id: "test", extraProp: 1 });
+					assert.equal(count, 1);
 					assert.equal((await first).length, 1);
 				} finally {
 					release();
+					Cursor.prototype.fetch = original;
+				}
+			});
+
+			it("an *Async cursor method returns before the query ends, through wrappers that chain .then", async () => {
+				const original = Cursor.prototype.fetch;
+				Cursor.prototype.fetch = function (this: unknown, ...args: unknown[]) {
+					return (
+						original?.apply(this as never, args as never) as Promise<unknown[]>
+					).then((rows) => rows);
+				};
+				try {
+					const [returnedFirst, rows] = await Fiber.run(() => {
+						let microtaskRan = false;
+						queueMicrotask(() => {
+							microtaskRan = true;
+						});
+						const promise = Collection.find({ _id: "test" }).fetchAsync();
+						const returned = !microtaskRan;
+						return [returned, Fiber.await(promise)] as const;
+					});
+					assert.equal(returnedFirst, true);
+					assert.equal(rows.length, 1);
+				} finally {
 					Cursor.prototype.fetch = original;
 				}
 			});

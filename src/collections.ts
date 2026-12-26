@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { Fiber } from "@vlasky/fibers";
 import { Meteor } from "meteor/meteor";
 import { LocalCollection } from "meteor/minimongo";
@@ -24,23 +25,24 @@ Fiber.setRefusedAwaitHandler((reason, refusal) => {
 });
 
 /**
- * The cursor whose *Async method is calling its synchronous counterpart: Meteor's fetchAsync,
- * mapAsync and forEachAsync are `this.fetch()` and so on, which must still return a promise,
- * also in a fiber. Consumed by that call, on entry, so it applies to nothing else, even if
- * the call yields to other fibers.
+ * Set while a cursor's *Async method runs its synchronous counterpart: Meteor's fetchAsync,
+ * mapAsync and forEachAsync are `this.fetch()` and so on (through any wrapper on them, such as
+ * montiapm:agent's), which must then return a promise, also in a fiber. An AsyncLocalStorage,
+ * which fibers keep per fiber: if the call yields, other fibers do not see it, also for the
+ * same cursor. `active` ends with the call, for promise callbacks that inherit the store.
  */
-let asyncCursorCall: unknown;
+const asyncCursorCall = new AsyncLocalStorage<{
+	cursor: unknown;
+	active: boolean;
+}>();
 
 const fiberify = <This, Args extends unknown[], R>(
 	method: (this: This, ...args: Args) => R,
 	fiberMethod: (this: This, ...args: Args) => R | PromiseLike<R> = method,
 ) =>
 	function (this: This, ...args: Args): R {
-		if (asyncCursorCall !== undefined && asyncCursorCall === this) {
-			asyncCursorCall = undefined;
-			return method.apply(this, args);
-		}
-		if (!Fiber.inFiber()) {
+		const call = asyncCursorCall.getStore();
+		if (!Fiber.inFiber() || (call?.active && call.cursor === this)) {
 			return method.apply(this, args);
 		}
 
@@ -286,13 +288,17 @@ for (const methodName of ASYNC_CURSOR_METHODS) {
 				this: unknown,
 				...args: unknown[]
 			) {
-				asyncCursorCall = this;
+				const call = { cursor: this, active: true };
 				try {
-					return Promise.resolve(prevAsync.apply(this as never, args as never));
+					return Promise.resolve(
+						asyncCursorCall.run(call, () =>
+							prevAsync.apply(this as never, args as never),
+						),
+					);
 				} catch (error) {
 					return Promise.reject(error);
 				} finally {
-					asyncCursorCall = undefined;
+					call.active = false;
 				}
 			};
 		}
