@@ -1,0 +1,49 @@
+name: Atmosphere install check
+
+# Started by hand after a release: installs the published package from Atmosphere into a new
+# Meteor app (test/app/check.mjs --atmosphere) on x64 Linux and x64 Windows, where Meteor
+# rebuilds its npm dependency, and runs the app's self-check.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "vlasky:fibers version on Atmosphere"
+        required: true
+      release:
+        description: "Meteor release"
+        default: "3.5.4"
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install Meteor (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npx --yes meteor
+          "$env:LOCALAPPDATA\.meteor" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Install Meteor (Linux)
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://install.meteor.com/ | sh
+          echo "$HOME/.meteor" >> "$GITHUB_PATH"
+      - name: App check with the package from Atmosphere
+        env:
+          VERSION: ${{ inputs.version }}
+          RELEASE: ${{ inputs.release }}
+        shell: bash
+        run: node test/app/check.mjs "$RELEASE" 4610 --atmosphere "$VERSION"

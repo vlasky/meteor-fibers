@@ -3,13 +3,22 @@
 // this package into its packages/ folder, adds test/app/server/main.js with the Babel plugin
 // set up as the README describes, and runs it once with `meteor run --once`. The server checks
 // itself and prints APP-CHECK PASS or FAIL. Exits non-zero unless it passed.
+// With `--atmosphere <version>`, the package comes from Atmosphere (meteor add
+// vlasky:fibers@<version>) and only the Babel plugin's files are copied into the app.
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const release = process.argv[2] ?? "3.5.4";
-const port = process.argv[3] ?? "4610";
+const atIndex = process.argv.indexOf("--atmosphere");
+const atmosphere = atIndex === -1 ? undefined : process.argv[atIndex + 1];
+const positional = process.argv
+	.slice(2)
+	.filter(
+		(_, i, all) => all[i] !== "--atmosphere" && all[i - 1] !== "--atmosphere",
+	);
+const release = positional[0] ?? "3.5.4";
+const port = positional[1] ?? "4610";
 const pkg = resolve(import.meta.dirname, "../..");
 const base = mkdtempSync(
 	join(process.env.RUNNER_TEMP ?? tmpdir(), "vlasky-fibers-app-"),
@@ -33,10 +42,17 @@ if (
 	meteor(["create", "--release", release, "--bare", "app"], base).status !== 0
 )
 	process.exit(1);
-cpSync(pkg, join(app, "packages", "meteor-fibers"), {
-	recursive: true,
-	filter: (src) => !/[\\/](\.git|\.npm|node_modules|test)$/.test(src),
-});
+if (atmosphere) {
+	// The plugin is not in the published package: the README has apps keep its files locally.
+	for (const file of ["babel-plugin.js", "src/lib.js"]) {
+		cpSync(join(pkg, file), join(app, "packages", "meteor-fibers", file));
+	}
+} else {
+	cpSync(pkg, join(app, "packages", "meteor-fibers"), {
+		recursive: true,
+		filter: (src) => !/[\\/](\.git|\.npm|node_modules|test)$/.test(src),
+	});
+}
 cpSync(join(import.meta.dirname, "server"), join(app, "server"), {
 	recursive: true,
 });
@@ -51,7 +67,8 @@ packageJson.meteor = {
 	modern: { transpiler: { excludeApp: ["^server/"] } },
 };
 writeFileSync(join(app, "package.json"), JSON.stringify(packageJson, null, 2));
-if (meteor(["add", "vlasky:fibers"], app).status !== 0) process.exit(1);
+const spec = atmosphere ? `vlasky:fibers@=${atmosphere}` : "vlasky:fibers";
+if (meteor(["add", spec], app).status !== 0) process.exit(1);
 
 const run = meteor(["run", "--once", "--port", port], app, true);
 const output = `${run.stdout}${run.stderr}`;
