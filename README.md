@@ -253,8 +253,11 @@ Inherited from `winstonpos:fibers` (on x64 Linux there too):
   runs `find().fetch()` inside it, which is synchronous in a fiber), so several of them in
   one method run one after another rather than together. The results are the same.
 - **A wrapper on a cursor method that chains `.then()`** on the method it replaced gets an
-  array, not a promise, when called synchronously in a fiber (`fetchAsync()` and friends are
-  not affected).
+  array, not a promise, when called synchronously in a fiber. During `fetchAsync()`,
+  `mapAsync()` and `forEachAsync()` only the method they call (`fetch`, `map`, `forEach`) is
+  passed through unpatched, so a wrapper on it gets a promise; another method the wrapper
+  calls on the same cursor (a `map` wrapper using `this.fetch().then(...)`) is synchronous
+  and gets an array.
 - **Compiled `for await`** calls the iterator's `return()` with one argument on `break`
   (natively none), and reads `value` from the final result.
 
