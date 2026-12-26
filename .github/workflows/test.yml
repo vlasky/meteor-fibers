@@ -1,6 +1,6 @@
 name: Test
 
-# The package's server tests (meteortesting:mocha, Meteor 3.5.4) and the Babel plugin and
+# The package's server tests (meteortesting:mocha, Meteor 3.5 and 3.5.4) and the Babel plugin and
 # Rspack loader tests, on x64 Linux and x64 Windows. arm64 macOS is tested locally (GitHub's
 # hosted macOS runners are rarely available).
 
@@ -23,6 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        release: ["3.5", "3.5.4"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -48,8 +49,8 @@ jobs:
           curl -fsSL https://install.meteor.com/ | sh
           echo "$HOME/.meteor" >> "$GITHUB_PATH"
       - name: Server tests
-        run: meteor --release 3.5.4 test-packages --once --driver-package meteortesting:mocha ./
+        run: meteor --release ${{ matrix.release }} test-packages --once --driver-package meteortesting:mocha ./
       - name: Plugin tests
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/babel-plugin.test.mjs test/rspack-loader.test.mjs
       - name: App check (the package in an app's packages folder, with the Babel plugin)
-        run: node test/app/check.mjs 3.5.4
+        run: node test/app/check.mjs ${{ matrix.release }}

@@ -18,7 +18,7 @@ x64 Linux support. Apart from the package name and the platforms, it behaves the
 
 ## Requirements
 
-- Meteor 3.5.4 or later
+- Meteor 3.5 or later (the first release with Node 24)
 - Server only
 - x64 Linux with glibc 2.34 or later, arm64 macOS (Apple Silicon) or x64 Windows, plus the
   other requirements of [`@vlasky/fibers`](https://www.npmjs.com/package/@vlasky/fibers)

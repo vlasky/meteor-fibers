@@ -8,7 +8,7 @@ Package.describe({
 });
 
 Package.onUse((api) => {
-	api.versionsFrom("3.5.4");
+	api.versionsFrom("3.5");
 	api.use("ecmascript");
 	api.use("typescript");
 	api.use("mongo");
