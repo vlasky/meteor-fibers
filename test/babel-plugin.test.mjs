@@ -79,6 +79,24 @@ describe("babel-plugin", () => {
 		assert.deepEqual(result, [1, true]);
 	});
 
+	test("a function used as a computed method key is left as it is", async () => {
+		const source = `async function f() {
+  const o = {
+    [() => {
+      return 1;
+    }]() {}
+  };
+  const p = {
+    [async function* () {
+      await x;
+    }]() {}
+  };
+}`;
+		const code = await compile(source);
+		assert.match(code, /\[\(\) => \{\n\s+return 1;\n\s+\}\]/);
+		assert.match(code, /\[async function\* \(\) \{\n\s+await x;\n\s+\}\]/);
+	});
+
 	test("works outside a fiber: each call starts its own", async () => {
 		const result = await run(
 			`

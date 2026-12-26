@@ -167,7 +167,8 @@ function f(a) {
   architecture is named, set `VLASKY_FIBERS_COMPILE=1` (compile) or `0` (don't) in the
   build's environment to decide for the server. Meteor's Babel cache does not
   notice the variable, so after changing it delete the app's `.meteor/local/plugin-cache`
-  before building (a fresh checkout, as in most deployment pipelines, has none).
+  (and, with Rspack, `node_modules/.cache/rspack`) before building; a fresh checkout, as in
+  most deployment pipelines, has neither.
 - A call costs a fiber start (about 1.5 µs) on top of the function's own work.
 
 ### Packages and app code built by Meteor
@@ -274,8 +275,10 @@ charts them for agents 3.x (see
 
 ## Unsupported platforms
 
-On a platform `@vlasky/fibers` does not support (see [Requirements](#requirements)) the package does
-not load the native addon, patch any collections or add MontiAPM fiber metrics. It logs a
+On a platform `@vlasky/fibers` does not support (see [Requirements](#requirements)), or when
+the addon fails to load (for example a Windows `node.exe` newer than the installed
+`@vlasky/fibers`, or a glibc older than 2.34), the package does not load the native addon,
+patch any collections or add MontiAPM fiber metrics. It logs a
 warning at startup and exports a stub `Fiber`:
 
 - `Fiber.run(fn)` just calls `fn` and returns a promise of its result

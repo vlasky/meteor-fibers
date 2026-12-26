@@ -127,8 +127,12 @@ module.exports = function fibersAsync(api) {
 					const key = /** @type {import("@babel/core").NodePath} */ (
 						inner.get("key")
 					);
-					if (key.isAwaitExpression()) replaceAwait(key);
-					key.traverse(visitor);
+					// traverse() visits only the key's descendants: a key that is itself a
+					// function is its own, and an await key is replaced here.
+					if (!key.isFunction()) {
+						if (key.isAwaitExpression()) replaceAwait(key);
+						key.traverse(visitor);
+					}
 				}
 				inner.skip();
 			},

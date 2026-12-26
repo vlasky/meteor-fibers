@@ -36,7 +36,7 @@ Meteor.startup(async () => {
 		});
 		results.compiled = await compiled();
 		results.method = await Meteor.callAsync("syncMethod");
-		results.outside = (await Items.find().fetch()) instanceof Array;
+		results.outside = Array.isArray(await Items.find().fetch());
 		const expected = {
 			run: [1],
 			compiled: [1, 1, true],
