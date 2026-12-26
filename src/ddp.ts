@@ -3,7 +3,7 @@
 // wrapped when they are registered.
 
 import { types } from "node:util";
-import { Fiber } from "@mrwinston/fibers";
+import { Fiber } from "@vlasky/fibers";
 import { Meteor } from "meteor/meteor";
 import { isCompiledAsync, isThenable } from "./async-runtime";
 
@@ -162,7 +162,7 @@ const proxied = proxiedHandlerTables(Meteor.server);
 // Fails the start of the server, instead of running montiapm:agent's wrappers twice per call.
 if (proxied.length) {
 	throw new Error(
-		`winstonpos:fibers must load before the package that replaced ${proxied.join(" and ")} ` +
+		`vlasky:fibers must load before the package that replaced ${proxied.join(" and ")} ` +
 			"with a Proxy (montiapm:agent): list it above that package in .meteor/packages",
 	);
 }

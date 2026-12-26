@@ -1,4 +1,4 @@
-import type { FiberApi } from "@mrwinston/fibers";
+import type { FiberApi } from "@vlasky/fibers";
 
 export const Fiber: FiberApi = {
 	_tlsLayout: () => "",
@@ -13,6 +13,7 @@ export const Fiber: FiberApi = {
 		poolSize: 0,
 		pooled: 0,
 		released: 0,
+		stackSize: 0,
 		switches: 0,
 	}),
 	await: () => {

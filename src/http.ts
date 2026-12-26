@@ -4,7 +4,7 @@
 // before. Outside a fiber, and with a callback, HTTP.call stays as it is. HTTP.get, HTTP.post and the others call
 // HTTP.call, so they get the same.
 
-import { Fiber } from "@mrwinston/fibers";
+import { Fiber } from "@vlasky/fibers";
 import { isThenable } from "./async-runtime";
 
 type HttpCall = (this: unknown, ...args: unknown[]) => unknown;

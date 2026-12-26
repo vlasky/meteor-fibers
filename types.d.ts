@@ -1,1 +1,1 @@
-export { Fiber } from "@mrwinston/fibers";
+export { Fiber } from "@vlasky/fibers";

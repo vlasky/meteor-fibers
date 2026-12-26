@@ -4,7 +4,7 @@
 //
 //   async function f(a) { const x = await g(a); return h(x); }
 // becomes
-//   import { _asyncRuntime as _fibers } from "meteor/winstonpos:fibers";
+//   import { _asyncRuntime as _fibers } from "meteor/vlasky:fibers";
 //   function f(a) { return _fibers.run(() => { const x = _fibers.await(g(a)); return _fibers.return(h(x)); }); }
 //
 // - `run` starts a fiber (Fiber.run) and returns its promise, as the async function would.
@@ -23,8 +23,8 @@
 
 const { isSupportedPlatform } = require("./src/lib");
 
-const NAME = "winstonpos:fibers/babel-plugin";
-const RUNTIME_MODULE = "meteor/winstonpos:fibers";
+const NAME = "vlasky:fibers/babel-plugin";
+const RUNTIME_MODULE = "meteor/vlasky:fibers";
 
 /**
  * @param {import("@babel/core").PluginAPI} api
@@ -59,7 +59,7 @@ module.exports = function fibersAsync(api) {
 			program.unshiftContainer(
 				"body",
 				program.node.sourceType === "module"
-					? // import { _asyncRuntime as _fibers } from "meteor/winstonpos:fibers";
+					? // import { _asyncRuntime as _fibers } from "meteor/vlasky:fibers";
 						t.importDeclaration(
 							[
 								t.importSpecifier(
@@ -69,7 +69,7 @@ module.exports = function fibersAsync(api) {
 							],
 							t.stringLiteral(RUNTIME_MODULE),
 						)
-					: // const _fibers = require("meteor/winstonpos:fibers")._asyncRuntime;
+					: // const _fibers = require("meteor/vlasky:fibers")._asyncRuntime;
 						t.variableDeclaration("const", [
 							t.variableDeclarator(
 								t.cloneNode(local),

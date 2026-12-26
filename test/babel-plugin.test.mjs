@@ -8,7 +8,7 @@ import { createAsyncRuntime, isCompiledAsync } from "../src/async-runtime.ts";
 
 const plugin = createRequire(import.meta.url)("../babel-plugin.js");
 const { Fiber } = createRequire(new URL("../.npm/package/", import.meta.url))(
-	"@mrwinston/fibers",
+	"@vlasky/fibers",
 );
 
 const _asyncRuntime = createAsyncRuntime(Fiber);
@@ -29,7 +29,7 @@ async function compile(source, sourceType = "script", caller = undefined) {
 
 /** As Meteor would: the compiled code requires the runtime from this package. */
 function fakeRequire(id) {
-	assert.equal(id, "meteor/winstonpos:fibers");
+	assert.equal(id, "meteor/vlasky:fibers");
 	return { _asyncRuntime };
 }
 
@@ -198,12 +198,12 @@ describe("babel-plugin", () => {
 		const module = await compile(source, "module");
 		assert.match(
 			module,
-			/^import \{ _asyncRuntime as _fibers \} from "meteor\/winstonpos:fibers";\n/,
+			/^import \{ _asyncRuntime as _fibers \} from "meteor\/vlasky:fibers";\n/,
 		);
-		assert.equal(module.match(/winstonpos:fibers/g).length, 1);
+		assert.equal(module.match(/vlasky:fibers/g).length, 1);
 		assert.match(
 			await compile(source),
-			/^const _fibers = require\("meteor\/winstonpos:fibers"\)\._asyncRuntime;\n/,
+			/^const _fibers = require\("meteor\/vlasky:fibers"\)\._asyncRuntime;\n/,
 		);
 		// Without async functions, nothing is added.
 		assert.equal(await compile("function f() {}", "module"), "function f() {}");
@@ -286,7 +286,7 @@ describe("babel-plugin", () => {
 	describe("on a platform without fibers", () => {
 		const platform = Object.getOwnPropertyDescriptor(process, "platform");
 		before(() =>
-			Object.defineProperty(process, "platform", { value: "darwin" }),
+			Object.defineProperty(process, "platform", { value: "freebsd" }),
 		);
 		after(() => Object.defineProperty(process, "platform", platform));
 

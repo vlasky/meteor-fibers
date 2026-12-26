@@ -1,7 +1,7 @@
-# winstonpos:fibers
+# vlasky:fibers
 
 Brings back synchronous MongoDB collection calls on the Meteor 3 server, using fibers from
-[`@mrwinston/fibers`](https://www.npmjs.com/package/@mrwinston/fibers).
+[`@vlasky/fibers`](https://www.npmjs.com/package/@vlasky/fibers).
 
 Meteor 3 removed fibers, so server-side `Collection.findOne()`, `insert()`, `cursor.fetch()` and
 friends either throw or return promises. This package patches those methods so that, **when
@@ -12,19 +12,25 @@ the original Meteor behavior is unchanged.
 Use it to keep legacy synchronous code (for example, code shared between client and server)
 working on Meteor 3 while you migrate to `async`/`await`.
 
+This is a fork of [`winstonpos:fibers`](https://github.com/mister-winston/meteor-fibers) by
+Mr. Winston, built on `@vlasky/fibers`, which adds arm64 macOS and x64 Windows to the original
+x64 Linux support. Apart from the package name and the platforms, it behaves the same.
+
 ## Requirements
 
 - Meteor 3.5.4 or later
 - Server only
-- x64 Linux with glibc, plus the other requirements of
-  [`@mrwinston/fibers`](https://www.npmjs.com/package/@mrwinston/fibers) (Node.js 24 or 26, an
-  unstripped `node` binary). On any other platform the package loads a stub; see
-  [Unsupported platforms](#unsupported-platforms).
+- x64 Linux with glibc 2.34 or later, arm64 macOS (Apple Silicon) or x64 Windows, plus the
+  other requirements of [`@vlasky/fibers`](https://www.npmjs.com/package/@vlasky/fibers)
+  (Node.js 24 or 26; on Linux an unstripped `node` binary, on Windows an official `node.exe`
+  that the installed `@vlasky/fibers` knows, which includes the one Meteor bundles). On any
+  other platform (Linux on arm64, Alpine/musl, Intel Macs, Windows on arm64) the package loads
+  a stub; see [Unsupported platforms](#unsupported-platforms).
 
 ## Installation
 
 ```sh
-meteor add winstonpos:fibers
+meteor add vlasky:fibers
 ```
 
 ## Usage
@@ -32,7 +38,7 @@ meteor add winstonpos:fibers
 Wrap synchronous code in `Fiber.run`. It returns a promise of the callback's result.
 
 ```ts
-import { Fiber } from "meteor/winstonpos:fibers";
+import { Fiber } from "meteor/vlasky:fibers";
 import { Mongo } from "meteor/mongo";
 
 const Orders = new Mongo.Collection<{ _id: string; total: number }>("orders");
@@ -54,7 +60,7 @@ Meteor.methods({
 ```
 
 You can also call `Fiber.await(promise)` directly inside a fiber to wait for any other promise.
-`Fiber` is the API from `@mrwinston/fibers`; see its README for the full reference.
+`Fiber` is the API from `@vlasky/fibers`; see its README for the full reference.
 
 ## What gets patched
 
@@ -135,7 +141,7 @@ async function f(a) {
 	return h(x);
 }
 // becomes, roughly:
-import { _asyncRuntime as _fibers } from "meteor/winstonpos:fibers";
+import { _asyncRuntime as _fibers } from "meteor/vlasky:fibers";
 function f(a) {
 	return _fibers.run(() => {
 		const x = _fibers.await(g(a));
@@ -193,12 +199,12 @@ Meteor applies a `.babelrc` only on its Babel path, not its SWC path (the defaul
    If nothing is at that path, the build fails with `Cannot read properties of null (reading 'id')`
    for every file the plugin would compile.
 
-3. Compiled code imports `meteor/winstonpos:fibers`, so a package that uses the plugin needs
+3. Compiled code imports `meteor/vlasky:fibers`, so a package that uses the plugin needs
    it in its `package.js`. If the package is also used in apps without this package, make it
    weak, so that it is loaded first where it is present and not required elsewhere:
 
    ```js
-   api.use("winstonpos:fibers", "server", { weak: true });
+   api.use("vlasky:fibers", "server", { weak: true });
    ```
 
 ### App code built by Rspack
@@ -235,7 +241,7 @@ charts of Monti's System dashboard. Its fiberless 3.x versions do not. This pack
 back by default. Turn it off in the settings:
 
 ```json
-{ "packages": { "winstonpos:fibers": { "monti": false } } }
+{ "packages": { "vlasky:fibers": { "monti": false } } }
 ```
 
 or set `"monti": { "sampleInterval": 1000 }` (ms, the default) to change the sampling. With
@@ -257,7 +263,7 @@ charts them for agents 3.x (see
 
 ## Unsupported platforms
 
-On anything other than Linux x64 (for example a macOS development machine) the package does
+On a platform `@vlasky/fibers` does not support (see [Requirements](#requirements)) the package does
 not load the native addon, patch any collections or add MontiAPM fiber metrics. It logs a
 warning at startup and exports a stub `Fiber`:
 

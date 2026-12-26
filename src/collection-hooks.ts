@@ -5,7 +5,7 @@
 // through CollectionHooks.extendCollectionInstance, and on collections that exist already, such
 // as Meteor.users.
 
-import { Fiber } from "@mrwinston/fibers";
+import { Fiber } from "@vlasky/fibers";
 import { Meteor } from "meteor/meteor";
 import { Mongo } from "meteor/mongo";
 import { isThenable } from "./async-runtime";

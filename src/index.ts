@@ -5,7 +5,7 @@ import { startMontiFiberMetrics } from "./monti";
 export const Fiber = await (async () => {
 	if (isSupportedPlatform()) {
 		const [{ Fiber }] = await Promise.all([
-			import("@mrwinston/fibers"),
+			import("@vlasky/fibers"),
 			import("./collections"),
 			import("./promise"),
 			import("./ddp"),
@@ -20,7 +20,7 @@ export const Fiber = await (async () => {
 		const { Fiber } = await import("./fiber-stub");
 
 		console.error(
-			`Fibers not loaded because platform is not Linux on x64 (${process.platform} ${process.arch}). Server will likely still start, but running code with Fibers will throw.`,
+			`Fibers not loaded because @vlasky/fibers does not support this platform (${process.platform} ${process.arch}; it supports x64 Linux with glibc, arm64 macOS and x64 Windows). Server will likely still start, but running code with Fibers will throw.`,
 		);
 
 		return Fiber;

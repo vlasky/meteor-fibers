@@ -1,6 +1,6 @@
 // Puts the fiber metrics back into the system payload of montiapm:agent. On by default; off with:
 //
-//   "packages": { "winstonpos:fibers": { "monti": false } }
+//   "packages": { "vlasky:fibers": { "monti": false } }
 //
 // Under Meteor 2 the agent sent `createdFibers`, `activeFibers` and `fiberPoolSize` in each system payload, for the
 // Fibers charts of Monti's System dashboard. Its fiberless 3.x versions send none of them. With the setting on, this
@@ -13,7 +13,7 @@
 // It never changes the other fields, and never throws into the agent. When the agent is not there, it does nothing;
 // when the agent does not look as expected, it logs one warning and does nothing.
 
-import type { FiberStats } from "@mrwinston/fibers";
+import type { FiberStats } from "@vlasky/fibers";
 import { Meteor } from "meteor/meteor";
 
 type BuildPayload = (this: unknown, ...args: unknown[]) => unknown;
@@ -32,10 +32,10 @@ export type FiberMetrics = {
 	fiberPoolSize: number;
 };
 
-const WRAPPED = Symbol("winstonpos:fibers monti");
+const WRAPPED = Symbol("vlasky:fibers monti");
 
 function warn(message: string): void {
-	console.warn(`winstonpos:fibers: MontiAPM fiber metrics are off: ${message}`);
+	console.warn(`vlasky:fibers: MontiAPM fiber metrics are off: ${message}`);
 }
 
 /** The MontiAPM settings; undefined when off (`monti: false` or `monti: { enabled: false }`). On by default. */
@@ -44,7 +44,7 @@ export function montiSettings(settings: unknown): MontiOptions | undefined {
 		settings as
 			| { packages?: Record<string, { monti?: unknown } | undefined> }
 			| undefined
-	)?.packages?.["winstonpos:fibers"]?.monti;
+	)?.packages?.["vlasky:fibers"]?.monti;
 
 	if (monti === undefined || monti === true) {
 		return {};
@@ -141,7 +141,7 @@ export function attachFiberMetrics(
 					if (!warned) {
 						warned = true;
 						console.warn(
-							"winstonpos:fibers: the system payload of montiapm:agent has no systemMetrics[0]; fiber metrics are not added",
+							"vlasky:fibers: the system payload of montiapm:agent has no systemMetrics[0]; fiber metrics are not added",
 						);
 					}
 					return payload;
@@ -159,7 +159,7 @@ export function attachFiberMetrics(
 				if (!warned) {
 					warned = true;
 					console.warn(
-						"winstonpos:fibers: could not add fiber metrics to the MontiAPM payload",
+						"vlasky:fibers: could not add fiber metrics to the MontiAPM payload",
 						error,
 					);
 				}

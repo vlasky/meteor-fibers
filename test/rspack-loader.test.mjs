@@ -31,7 +31,7 @@ describe("rspack-loader", () => {
 			const { code, map } = await callLoader(source, { target });
 			assert.match(
 				code,
-				/^import \{ _asyncRuntime as _fibers \} from "meteor\/winstonpos:fibers";\n/,
+				/^import \{ _asyncRuntime as _fibers \} from "meteor\/vlasky:fibers";\n/,
 			);
 			assert.match(code, /_fibers\.run/);
 			assert.deepEqual(map.sources, ["file.js"]);
@@ -44,7 +44,7 @@ describe("rspack-loader", () => {
 		});
 		assert.match(
 			code,
-			/^const _fibers = require\("meteor\/winstonpos:fibers"\)\._asyncRuntime;\n/,
+			/^const _fibers = require\("meteor\/vlasky:fibers"\)\._asyncRuntime;\n/,
 		);
 	});
 

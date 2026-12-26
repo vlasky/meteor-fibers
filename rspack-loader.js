@@ -54,7 +54,7 @@ function fibersLoader(source, inputMap) {
 				inputSourceMap: /** @type {any} */ (inputMap) || undefined,
 				plugins: [plugin],
 				caller: {
-					name: "winstonpos:fibers/rspack-loader",
+					name: "vlasky:fibers/rspack-loader",
 					// No target (a loader called directly): compile.
 					...(target !== undefined && { arch: archOf(target) }),
 					supportsStaticESM: true,

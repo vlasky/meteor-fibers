@@ -1,7 +1,7 @@
 // The runtime of async functions compiled by babel-plugin.js. Compiled code imports it as
-// `_asyncRuntime` from "meteor/winstonpos:fibers".
+// `_asyncRuntime` from "meteor/vlasky:fibers".
 
-import type { FiberApi } from "@mrwinston/fibers";
+import type { FiberApi } from "@vlasky/fibers";
 
 export const isThenable = <T>(
 	value: T | PromiseLike<T>,

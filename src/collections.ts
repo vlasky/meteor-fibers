@@ -1,4 +1,4 @@
-import { Fiber } from "@mrwinston/fibers";
+import { Fiber } from "@vlasky/fibers";
 import { Meteor } from "meteor/meteor";
 import { LocalCollection } from "meteor/minimongo";
 import {

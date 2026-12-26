@@ -19,9 +19,9 @@
 		"skipLibCheck": true,
 		"isolatedModules": true,
 		"paths": {
-			"meteor/winstonpos:fibers": ["./src/index.ts"],
-			"@mrwinston/fibers": [
-				"./.npm/package/node_modules/@mrwinston/fibers/dist/index.d.cts"
+			"meteor/vlasky:fibers": ["./src/index.ts"],
+			"@vlasky/fibers": [
+				"./.npm/package/node_modules/@vlasky/fibers/dist/index.d.cts"
 			]
 		}
 	}

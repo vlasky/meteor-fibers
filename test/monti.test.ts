@@ -1,7 +1,7 @@
 /// <reference types="mocha" />
 
 import assert from "node:assert/strict";
-import type { FiberStats } from "@mrwinston/fibers";
+import type { FiberStats } from "@vlasky/fibers";
 import { Meteor } from "meteor/meteor";
 import {
 	attachFiberMetrics,
@@ -56,21 +56,18 @@ describe("MontiAPM fiber metrics", () => {
 		assert.deepEqual(montiSettings(undefined), {});
 		assert.deepEqual(montiSettings({}), {});
 		assert.deepEqual(montiSettings({ packages: {} }), {});
-		assert.deepEqual(
-			montiSettings({ packages: { "winstonpos:fibers": {} } }),
-			{},
-		);
+		assert.deepEqual(montiSettings({ packages: { "vlasky:fibers": {} } }), {});
 		assert.deepEqual(montiSettings(Meteor.settings), {});
 	});
 
 	it("are off with monti: false or enabled: false", () => {
 		assert.equal(
-			montiSettings({ packages: { "winstonpos:fibers": { monti: false } } }),
+			montiSettings({ packages: { "vlasky:fibers": { monti: false } } }),
 			undefined,
 		);
 		assert.equal(
 			montiSettings({
-				packages: { "winstonpos:fibers": { monti: { enabled: false } } },
+				packages: { "vlasky:fibers": { monti: { enabled: false } } },
 			}),
 			undefined,
 		);
@@ -78,12 +75,12 @@ describe("MontiAPM fiber metrics", () => {
 
 	it("are on with monti: true or an options object", () => {
 		assert.deepEqual(
-			montiSettings({ packages: { "winstonpos:fibers": { monti: true } } }),
+			montiSettings({ packages: { "vlasky:fibers": { monti: true } } }),
 			{},
 		);
 		assert.deepEqual(
 			montiSettings({
-				packages: { "winstonpos:fibers": { monti: { sampleInterval: 500 } } },
+				packages: { "vlasky:fibers": { monti: { sampleInterval: 500 } } },
 			}),
 			{ sampleInterval: 500 },
 		);
@@ -303,7 +300,7 @@ describe("MontiAPM fiber metrics", () => {
 			const original = Kadira.models.system.buildPayload;
 
 			packages["montiapm:agent"] = { Kadira, Monti: Kadira };
-			settings.packages = { "winstonpos:fibers": { monti: false } };
+			settings.packages = { "vlasky:fibers": { monti: false } };
 			startMontiFiberMetrics({ stats: () => fakeStats({}).read() });
 			await wait(10);
 
@@ -315,7 +312,7 @@ describe("MontiAPM fiber metrics", () => {
 
 			packages["montiapm:agent"] = { Kadira, Monti: Kadira };
 			settings.packages = {
-				"winstonpos:fibers": { monti: { sampleInterval: 60000 } },
+				"vlasky:fibers": { monti: { sampleInterval: 60000 } },
 			};
 			startMontiFiberMetrics({
 				stats: () => fakeStats({ live: 3, poolSize: 90 }).read(),

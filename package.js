@@ -1,8 +1,9 @@
 Package.describe({
-	name: "winstonpos:fibers",
-	version: "0.0.1",
-	summary: "",
-	git: "",
+	name: "vlasky:fibers",
+	version: "0.1.0",
+	summary:
+		"Fibers for Meteor 3 servers: synchronous collection APIs inside a fiber",
+	git: "https://github.com/vlasky/meteor-fibers",
 	documentation: "README.md",
 });
 
@@ -31,10 +32,10 @@ Package.onTest((api) => {
 	// The packages the backoffice runs this package with.
 	api.use("matb33:collection-hooks@2.1.0");
 	api.use("cultofcoders:redis-oplog@3.0.1");
-	api.use("winstonpos:fibers");
+	api.use("vlasky:fibers");
 	api.mainModule("test/index.test.ts", "server");
 });
 
 Npm.depends({
-	"@mrwinston/fibers": "0.2.0",
+	"@vlasky/fibers": "0.4.0",
 });

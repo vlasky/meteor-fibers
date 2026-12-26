@@ -1,4 +1,4 @@
-import { Fiber } from "@mrwinston/fibers";
+import { Fiber } from "@vlasky/fibers";
 import { Promise as MeteorPromise } from "meteor/promise";
 
 MeteorPromise.await = Fiber.await;

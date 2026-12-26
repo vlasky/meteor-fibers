@@ -1,0 +1,53 @@
+name: Test
+
+# The package's server tests (meteortesting:mocha, Meteor 3.5.4) and the Babel plugin and
+# Rspack loader tests, on x64 Linux and x64 Windows. arm64 macOS is tested locally (GitHub's
+# hosted macOS runners are rarely available).
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      TEST_CLIENT: "0"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - name: Install Meteor (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npx --yes meteor
+          "$env:LOCALAPPDATA\.meteor" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - name: Install Meteor (Linux)
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://install.meteor.com/ | sh
+          echo "$HOME/.meteor" >> "$GITHUB_PATH"
+      - name: Server tests
+        run: meteor --release 3.5.4 test-packages --once --driver-package meteortesting:mocha ./
+      - name: Plugin tests
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/babel-plugin.test.mjs test/rspack-loader.test.mjs
