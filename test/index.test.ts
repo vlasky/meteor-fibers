@@ -258,6 +258,28 @@ describe("meteor-fibers", () => {
 				}
 			});
 
+			it("mapAsync goes through a map wrapper that uses fetch() on its cursor", async () => {
+				const original = Cursor.prototype.map;
+				Cursor.prototype.map = function (
+					this: { fetch(): Promise<unknown[]> },
+					fn: (doc: unknown) => unknown,
+				) {
+					return this.fetch().then((rows) => rows.map(fn));
+				} as never;
+				try {
+					const ids = await Fiber.run(() =>
+						Fiber.await(
+							Collection.find({ _id: "test" }).mapAsync(
+								(doc: { _id: string }) => doc._id,
+							),
+						),
+					);
+					assert.deepEqual(ids, ["test"]);
+				} finally {
+					Cursor.prototype.map = original;
+				}
+			});
+
 			it("remove", () =>
 				Fiber.run(() => {
 					assert.equal(Collection.remove({ _id: "test" }), 1);

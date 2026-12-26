@@ -29,7 +29,8 @@ Fiber.setRefusedAwaitHandler((reason, refusal) => {
  * mapAsync and forEachAsync are `this.fetch()` and so on (through any wrapper on them, such as
  * montiapm:agent's), which must then return a promise, also in a fiber. An AsyncLocalStorage,
  * which fibers keep per fiber: if the call yields, other fibers do not see it, also for the
- * same cursor. It covers only the method the *Async method calls, and ends with the call.
+ * same cursor. It covers that cursor's fetch, map and forEach (not count, which has no
+ * unpatched server version), and ends with the call.
  */
 const asyncCursorCall = new AsyncLocalStorage<{
 	cursor: unknown;
@@ -39,15 +40,18 @@ const asyncCursorCall = new AsyncLocalStorage<{
 const fiberify = <This, Args extends unknown[], R>(
 	method: (this: This, ...args: Args) => R,
 	fiberMethod: (this: This, ...args: Args) => R | PromiseLike<R> = method,
-	/** A cursor method's name: bypassed during that cursor's *Async call of it. */
+	/** A cursor method's name: fetch, map and forEach are bypassed during the cursor's *Async calls. */
 	cursorMethodName?: string,
 ) =>
 	function (this: This, ...args: Args): R {
 		const call = asyncCursorCall.getStore();
 		if (
 			!Fiber.inFiber() ||
+			// fetch, map and forEach return promises unpatched; count throws on the server,
+			// so a wrapper's count() keeps the fiber's countAsync path.
 			(cursorMethodName !== undefined &&
-				call?.method === cursorMethodName &&
+				cursorMethodName !== "count" &&
+				call?.method !== undefined &&
 				call.cursor === this)
 		) {
 			return method.apply(this, args);
