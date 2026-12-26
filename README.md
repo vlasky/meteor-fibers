@@ -165,7 +165,9 @@ function f(a) {
   [unsupported platform](#unsupported-platforms) nothing is compiled, and async functions
   behave as in stock Meteor 3. When the build machine and the server differ and no
   architecture is named, set `VLASKY_FIBERS_COMPILE=1` (compile) or `0` (don't) in the
-  build's environment to decide for the server. Meteor's Babel cache does not
+  build's environment to decide for the server. Rspack does not tell the loader the server
+  architecture, so for app code built by Rspack only the build machine or the variable
+  decides. Meteor's Babel cache does not
   notice the variable, so after changing it delete the app's `.meteor/local/plugin-cache`
   (and, with Rspack, `node_modules/.cache/rspack`) before building; a fresh checkout, as in
   most deployment pipelines, has neither.
@@ -285,7 +287,9 @@ warning at startup and exports a stub `Fiber`:
 - `Fiber.inFiber()` returns `false`
 - `Fiber.await` and `Fiber.wrap` throw `Fibers implementation not available`
 
-The server still starts, but synchronous collection calls behave as in stock Meteor 3.
+The server still starts, but synchronous collection calls behave as in stock Meteor 3, and
+async functions compiled by the Babel plugin or Rspack loader throw at their first `await`:
+the build cannot tell that the addon will fail to load on the server, so it compiles them.
 
 ## Development
 

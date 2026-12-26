@@ -79,6 +79,24 @@ describe("babel-plugin", () => {
 		assert.deepEqual(result, [1, true]);
 	});
 
+	test("for await calls next() without arguments", async () => {
+		const result = await run(
+			`
+			async function f() {
+				const iterable = {
+					[Symbol.asyncIterator]() {
+						return { next() { return Promise.resolve({ value: arguments.length, done: false }); } };
+					},
+				};
+				for await (const n of iterable) return n;
+			}
+			return f();
+			`,
+			scope,
+		);
+		assert.equal(result, 0);
+	});
+
 	test("a function used as a computed method key is left as it is", async () => {
 		const source = `async function f() {
   const o = {
@@ -349,6 +367,27 @@ describe("babel-plugin", () => {
 					arch,
 				);
 			}
+		});
+	});
+
+	describe("a build for the build machine's own architecture", () => {
+		const platform = Object.getOwnPropertyDescriptor(process, "platform");
+		const arch = Object.getOwnPropertyDescriptor(process, "arch");
+		after(() => {
+			Object.defineProperty(process, "platform", platform);
+			Object.defineProperty(process, "arch", arch);
+		});
+
+		test("is decided by the machine (which tells glibc from musl)", async () => {
+			Object.defineProperty(process, "platform", { value: "linux" });
+			Object.defineProperty(process, "arch", { value: "arm64" });
+			assert.equal(
+				await compile("async function f() { await x; }", "script", {
+					name: "meteor",
+					arch: "os.linux.aarch64",
+				}),
+				"async function f() {\n  await x;\n}",
+			);
 		});
 	});
 

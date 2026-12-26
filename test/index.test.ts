@@ -162,6 +162,25 @@ describe("meteor-fibers", () => {
 				}
 			});
 
+			// fetchAsync() and friends are Meteor's this.fetch() etc.: they must still return
+			// promises in a fiber, as async code in a method expects.
+			it("the *Async cursor methods return promises in a fiber", () =>
+				Fiber.run(() => {
+					const result = { _id: "test", extraProp: 1 };
+					const fetched = Collection.find({ _id: "test" }).fetchAsync();
+					const mapped = Collection.find({ _id: "test" }).mapAsync((v) => v);
+					const each = Collection.find({ _id: "test" }).forEachAsync(() => {});
+					const counted = Collection.find({ _id: "test" }).countAsync();
+					for (const value of [fetched, mapped, each, counted]) {
+						assert(value instanceof Promise);
+					}
+					assert.deepEqual(Fiber.await(fetched), [result]);
+					assert.deepEqual(Fiber.await(mapped), [result]);
+					assert.equal(Fiber.await(each), undefined);
+					assert.equal(Fiber.await(counted), 1);
+					assert.deepEqual(Collection.find({ _id: "test" }).fetch(), [result]);
+				}));
+
 			it("remove", () =>
 				Fiber.run(() => {
 					assert.equal(Collection.remove({ _id: "test" }), 1);

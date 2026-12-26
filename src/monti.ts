@@ -46,8 +46,9 @@ export function montiSettings(settings: unknown): MontiOptions | undefined {
 			| undefined
 	)?.packages;
 	// The settings key of winstonpos:fibers, which this package is a fork of, is honoured too.
-	const monti = (packages?.["vlasky:fibers"] ?? packages?.["winstonpos:fibers"])
-		?.monti;
+	const monti =
+		packages?.["vlasky:fibers"]?.monti ??
+		packages?.["winstonpos:fibers"]?.monti;
 
 	if (monti === undefined || monti === true) {
 		return {};

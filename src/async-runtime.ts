@@ -70,7 +70,7 @@ export function createAsyncRuntime(Fiber: FiberApi): AsyncRuntime {
 			[Symbol.iterator]() {
 				return this;
 			},
-			next: (value?: unknown) => step(iterator.next(value)),
+			next: (...args: [] | [unknown]) => step(iterator.next(...args)),
 			// for-of calls return() on break, return and throw.
 			return: (value?: unknown) =>
 				typeof iterator.return === "function"

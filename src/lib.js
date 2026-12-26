@@ -30,10 +30,31 @@ export const shouldCompile = (arch) => {
 	const forced = process.env.VLASKY_FIBERS_COMPILE;
 	if (forced === "1") return true;
 	if (forced === "0") return false;
-	if (typeof arch === "string" && /^os\.[^.]+\.[^.]+$/.test(arch)) {
+	// Meteor names the build machine's own architecture for an ordinary build; that, and an
+	// unnamed one, is decided by the machine itself (which also tells glibc from musl,
+	// both "os.linux.x86_64" to Meteor).
+	if (
+		typeof arch === "string" &&
+		/^os\.[^.]+\.[^.]+$/.test(arch) &&
+		arch !== hostArch()
+	) {
 		return SUPPORTED_ARCHS.includes(arch);
 	}
 	return isSupportedPlatform();
+};
+
+/** This machine as Meteor names server architectures. */
+const hostArch = () => {
+	/** @type {Record<string, string>} */
+	const oses = { linux: "linux", darwin: "osx", win32: "windows" };
+	/** @type {Record<string, string>} */
+	const cpus = {
+		x64: "x86_64",
+		arm64: process.platform === "darwin" ? "arm64" : "aarch64",
+	};
+	const os = oses[process.platform];
+	const cpu = cpus[process.arch];
+	return os && cpu ? `os.${os}.${cpu}` : undefined;
 };
 
 export const isSupportedPlatform = () =>

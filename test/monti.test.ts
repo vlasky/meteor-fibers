@@ -74,6 +74,15 @@ describe("MontiAPM fiber metrics", () => {
 			}),
 			{},
 		);
+		assert.equal(
+			montiSettings({
+				packages: {
+					"vlasky:fibers": {},
+					"winstonpos:fibers": { monti: false },
+				},
+			}),
+			undefined,
+		);
 	});
 
 	it("are off with monti: false or enabled: false", () => {
