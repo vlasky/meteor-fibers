@@ -1,6 +1,6 @@
 Package.describe({
 	name: "vlasky:fibers",
-	version: "0.1.0",
+	version: "0.1.0-beta.1",
 	summary:
 		"Fibers for Meteor 3 servers: synchronous collection APIs inside a fiber",
 	git: "https://github.com/vlasky/meteor-fibers",
