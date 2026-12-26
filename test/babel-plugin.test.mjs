@@ -42,6 +42,9 @@ async function run(source, scope = {}) {
 
 const scope = { Fiber, sleep };
 
+// The tests expect the default decision, not the shell's.
+delete process.env.VLASKY_FIBERS_COMPILE;
+
 describe("babel-plugin", () => {
 	test("code after an await still runs in a fiber", async () => {
 		const result = await run(
@@ -296,6 +299,39 @@ describe("babel-plugin", () => {
 			notCompiled.map(isCompiledAsync),
 			notCompiled.map(() => false),
 		);
+	});
+
+	describe("a build for a named server architecture", () => {
+		const platform = Object.getOwnPropertyDescriptor(process, "platform");
+		after(() => Object.defineProperty(process, "platform", platform));
+		const source = "async function f() { await x; }";
+		const native = "async function f() {\n  await x;\n}";
+
+		test("is compiled when that architecture is supported, wherever it is built", async () => {
+			Object.defineProperty(process, "platform", { value: "freebsd" });
+			for (const arch of [
+				"os.linux.x86_64",
+				"os.osx.arm64",
+				"os.windows.x86_64",
+			]) {
+				assert.match(
+					await compile(source, "script", { name: "meteor", arch }),
+					/_fibers\.run\(/,
+					arch,
+				);
+			}
+		});
+
+		test("is not compiled when it is not, wherever it is built", async () => {
+			Object.defineProperty(process, "platform", platform);
+			for (const arch of ["os.linux.aarch64", "os.osx.x86_64"]) {
+				assert.equal(
+					await compile(source, "script", { name: "meteor", arch }),
+					native,
+					arch,
+				);
+			}
+		});
 	});
 
 	describe("VLASKY_FIBERS_COMPILE", () => {

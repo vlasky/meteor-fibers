@@ -34,10 +34,10 @@ module.exports = function fibersAsync(api) {
 	api.assertVersion("^7.0.0 || ^8.0.0");
 
 	const t = api.types;
-	const supported = api.cache.using(shouldCompile);
 	const arch = api.caller((caller) =>
 		caller && "arch" in caller ? caller.arch : undefined,
 	);
+	const supported = api.cache.using(() => shouldCompile(arch));
 
 	if (!supported || (typeof arch === "string" && !arch.startsWith("os."))) {
 		return { name: NAME, visitor: {} };

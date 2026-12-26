@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { describe, test } from "node:test";
 
+// The tests expect the default decision, not the shell's.
+delete process.env.VLASKY_FIBERS_COMPILE;
+
 const loader = createRequire(import.meta.url)("../rspack-loader.js");
 
 /** Calls the loader with a loader context; `target` is the compiler's `target` option. */

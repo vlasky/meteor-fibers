@@ -11,16 +11,28 @@ const isMusl = () => {
 	return !report?.header?.glibcVersionRuntime;
 };
 
+// Meteor's server architectures (`meteor build --architecture`) that @vlasky/fibers supports.
+const SUPPORTED_ARCHS = [
+	"os.linux.x86_64",
+	"os.osx.arm64",
+	"os.windows.x86_64",
+];
+
 /**
- * Whether the Babel plugin and Rspack loader compile async functions to run in a fiber. By
- * default, when the build machine is a supported platform. A build made on one platform and
- * run on another (for example built on a Mac, deployed to Linux arm64) can set
- * VLASKY_FIBERS_COMPILE=1 or 0 to decide for the server it will run on.
+ * Whether the Babel plugin and Rspack loader compile async functions to run in a fiber.
+ * VLASKY_FIBERS_COMPILE=1 or 0 decides. Otherwise a build for a named server architecture
+ * (`arch` from Meteor, e.g. "os.linux.aarch64" with `meteor build --architecture`) is
+ * compiled when that architecture is supported, and any other build when the build machine
+ * is a supported platform.
+ * @param {unknown} [arch]
  */
-export const shouldCompile = () => {
+export const shouldCompile = (arch) => {
 	const forced = process.env.VLASKY_FIBERS_COMPILE;
 	if (forced === "1") return true;
 	if (forced === "0") return false;
+	if (typeof arch === "string" && /^os\.[^.]+\.[^.]+$/.test(arch)) {
+		return SUPPORTED_ARCHS.includes(arch);
+	}
 	return isSupportedPlatform();
 };
 
