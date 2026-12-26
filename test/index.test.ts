@@ -237,6 +237,27 @@ describe("meteor-fibers", () => {
 				}
 			});
 
+			it("during an *Async cursor method, a wrapper's other synchronous calls on its cursor still work", async () => {
+				const original = Cursor.prototype.fetch;
+				const counts: unknown[] = [];
+				Cursor.prototype.fetch = function (
+					this: { count(): unknown },
+					...args: unknown[]
+				) {
+					counts.push(this.count());
+					return original?.apply(this as never, args as never);
+				};
+				try {
+					const rows = await Fiber.run(() =>
+						Fiber.await(Collection.find({ _id: "test" }).fetchAsync()),
+					);
+					assert.equal(rows.length, 1);
+					assert.deepEqual(counts, [1]);
+				} finally {
+					Cursor.prototype.fetch = original;
+				}
+			});
+
 			it("remove", () =>
 				Fiber.run(() => {
 					assert.equal(Collection.remove({ _id: "test" }), 1);

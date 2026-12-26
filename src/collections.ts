@@ -29,20 +29,27 @@ Fiber.setRefusedAwaitHandler((reason, refusal) => {
  * mapAsync and forEachAsync are `this.fetch()` and so on (through any wrapper on them, such as
  * montiapm:agent's), which must then return a promise, also in a fiber. An AsyncLocalStorage,
  * which fibers keep per fiber: if the call yields, other fibers do not see it, also for the
- * same cursor. `active` ends with the call, for promise callbacks that inherit the store.
+ * same cursor. It covers only the method the *Async method calls, and ends with the call.
  */
 const asyncCursorCall = new AsyncLocalStorage<{
 	cursor: unknown;
-	active: boolean;
+	method: string | undefined;
 }>();
 
 const fiberify = <This, Args extends unknown[], R>(
 	method: (this: This, ...args: Args) => R,
 	fiberMethod: (this: This, ...args: Args) => R | PromiseLike<R> = method,
+	/** A cursor method's name: bypassed during that cursor's *Async call of it. */
+	cursorMethodName?: string,
 ) =>
 	function (this: This, ...args: Args): R {
 		const call = asyncCursorCall.getStore();
-		if (!Fiber.inFiber() || (call?.active && call.cursor === this)) {
+		if (
+			!Fiber.inFiber() ||
+			(cursorMethodName !== undefined &&
+				call?.method === cursorMethodName &&
+				call.cursor === this)
+		) {
 			return method.apply(this, args);
 		}
 
@@ -275,7 +282,7 @@ for (const methodName of ASYNC_CURSOR_METHODS) {
 		continue;
 	}
 
-	let method = fiberify(prevMethod, asyncMethod);
+	let method = fiberify(prevMethod, asyncMethod, methodName);
 
 	if (methodName !== "count") {
 		// fetchAsync() is Meteor's `this.fetch()`: run it with the fiber patch off, so that it
@@ -288,7 +295,10 @@ for (const methodName of ASYNC_CURSOR_METHODS) {
 				this: unknown,
 				...args: unknown[]
 			) {
-				const call = { cursor: this, active: true };
+				const call: { cursor: unknown; method: string | undefined } = {
+					cursor: this,
+					method: methodName,
+				};
 				try {
 					return Promise.resolve(
 						asyncCursorCall.run(call, () =>
@@ -298,7 +308,10 @@ for (const methodName of ASYNC_CURSOR_METHODS) {
 				} catch (error) {
 					return Promise.reject(error);
 				} finally {
-					call.active = false;
+					// Ends the bypass for promise callbacks that inherit the store, and lets go
+					// of the cursor.
+					call.cursor = undefined;
+					call.method = undefined;
 				}
 			};
 		}
@@ -310,7 +323,7 @@ for (const methodName of ASYNC_CURSOR_METHODS) {
 		configurable: true,
 		get: () => method,
 		set: (replacement: typeof prevMethod) => {
-			method = fiberify(replacement);
+			method = fiberify(replacement, replacement, methodName);
 		},
 	});
 }
