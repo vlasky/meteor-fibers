@@ -60,6 +60,22 @@ describe("MontiAPM fiber metrics", () => {
 		assert.deepEqual(montiSettings(Meteor.settings), {});
 	});
 
+	it("honour the settings key of winstonpos:fibers, unless vlasky:fibers is set", () => {
+		assert.equal(
+			montiSettings({ packages: { "winstonpos:fibers": { monti: false } } }),
+			undefined,
+		);
+		assert.deepEqual(
+			montiSettings({
+				packages: {
+					"vlasky:fibers": { monti: true },
+					"winstonpos:fibers": { monti: false },
+				},
+			}),
+			{},
+		);
+	});
+
 	it("are off with monti: false or enabled: false", () => {
 		assert.equal(
 			montiSettings({ packages: { "vlasky:fibers": { monti: false } } }),

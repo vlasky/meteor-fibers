@@ -40,11 +40,14 @@ function warn(message: string): void {
 
 /** The MontiAPM settings; undefined when off (`monti: false` or `monti: { enabled: false }`). On by default. */
 export function montiSettings(settings: unknown): MontiOptions | undefined {
-	const monti = (
+	const packages = (
 		settings as
 			| { packages?: Record<string, { monti?: unknown } | undefined> }
 			| undefined
-	)?.packages?.["vlasky:fibers"]?.monti;
+	)?.packages;
+	// The settings key of winstonpos:fibers, which this package is a fork of, is honoured too.
+	const monti = (packages?.["vlasky:fibers"] ?? packages?.["winstonpos:fibers"])
+		?.monti;
 
 	if (monti === undefined || monti === true) {
 		return {};

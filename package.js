@@ -14,9 +14,9 @@ Package.onUse((api) => {
 	api.use("mongo");
 	api.use("promise");
 	// Weak: loads first where the app has it, so its hooks can be run in fibers (src/collection-hooks.ts).
-	api.use("matb33:collection-hooks", "server", { weak: true });
+	api.use("matb33:collection-hooks@2.0.0", "server", { weak: true });
 	// Weak: loads first where the app has it, so HTTP.call answers synchronously in a fiber (src/http.ts).
-	api.use("http", "server", { weak: true });
+	api.use("http@3.0.0", "server", { weak: true });
 	api.mainModule("src/index.ts", "server");
 });
 

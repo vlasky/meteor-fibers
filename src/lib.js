@@ -11,5 +11,18 @@ const isMusl = () => {
 	return !report?.header?.glibcVersionRuntime;
 };
 
+/**
+ * Whether the Babel plugin and Rspack loader compile async functions to run in a fiber. By
+ * default, when the build machine is a supported platform. A build made on one platform and
+ * run on another (for example built on a Mac, deployed to Linux arm64) can set
+ * VLASKY_FIBERS_COMPILE=1 or 0 to decide for the server it will run on.
+ */
+export const shouldCompile = () => {
+	const forced = process.env.VLASKY_FIBERS_COMPILE;
+	if (forced === "1") return true;
+	if (forced === "0") return false;
+	return isSupportedPlatform();
+};
+
 export const isSupportedPlatform = () =>
 	SUPPORTED.includes(`${process.platform}-${process.arch}`) && !isMusl();

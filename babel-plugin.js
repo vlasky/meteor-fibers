@@ -21,7 +21,7 @@
 // It runs in Meteor's build tool, from a .babelrc, so it is plain CommonJS with no dependencies,
 // and module.exports is the plugin itself.
 
-const { isSupportedPlatform } = require("./src/lib");
+const { shouldCompile } = require("./src/lib");
 
 const NAME = "vlasky:fibers/babel-plugin";
 const RUNTIME_MODULE = "meteor/vlasky:fibers";
@@ -34,7 +34,7 @@ module.exports = function fibersAsync(api) {
 	api.assertVersion("^7.0.0 || ^8.0.0");
 
 	const t = api.types;
-	const supported = api.cache.using(isSupportedPlatform);
+	const supported = api.cache.using(shouldCompile);
 	const arch = api.caller((caller) =>
 		caller && "arch" in caller ? caller.arch : undefined,
 	);

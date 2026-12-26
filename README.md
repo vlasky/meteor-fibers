@@ -158,8 +158,13 @@ function f(a) {
 - Async generators and top-level `await` are left as they are.
 - The compiled functions are plain functions: `util.types.isAsyncFunction(f)` is false.
 - Only server code is compiled; client code keeps native async functions.
-- On an [unsupported platform](#unsupported-platforms) nothing is compiled, so async functions
-  behave as in stock Meteor 3 there.
+- Whether code is compiled is decided on the machine that builds the app: on an
+  [unsupported platform](#unsupported-platforms) nothing is compiled, so async functions
+  behave as in stock Meteor 3. When the app is built on one platform and runs on another
+  (for example built on a Mac and deployed with Meteor Up), the server's platform is what
+  matters: compiled code needs fibers at runtime, and on a server without them it throws
+  `Fibers implementation not available`. Set `VLASKY_FIBERS_COMPILE=1` (compile) or `0`
+  (don't) in the build's environment to decide for the server.
 - A call costs a fiber start (about 1.5 µs) on top of the function's own work.
 
 ### Packages and app code built by Meteor
@@ -243,6 +248,9 @@ back by default. Turn it off in the settings:
 ```json
 { "packages": { "vlasky:fibers": { "monti": false } } }
 ```
+
+(The settings key of `winstonpos:fibers`, `"packages": { "winstonpos:fibers": ... }`, is read
+too when `vlasky:fibers` has none, so settings carry over from that package.)
 
 or set `"monti": { "sampleInterval": 1000 }` (ms, the default) to change the sampling. With
 `montiapm:agent` in the app, the package wraps `Kadira.models.system.buildPayload` of the agent at startup and adds

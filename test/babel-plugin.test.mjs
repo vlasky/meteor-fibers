@@ -283,6 +283,33 @@ describe("babel-plugin", () => {
 		);
 	});
 
+	describe("VLASKY_FIBERS_COMPILE", () => {
+		const platform = Object.getOwnPropertyDescriptor(process, "platform");
+		const saved = process.env.VLASKY_FIBERS_COMPILE;
+		after(() => {
+			Object.defineProperty(process, "platform", platform);
+			if (saved === undefined) delete process.env.VLASKY_FIBERS_COMPILE;
+			else process.env.VLASKY_FIBERS_COMPILE = saved;
+		});
+
+		test("=0 compiles nothing on a supported build machine", async () => {
+			process.env.VLASKY_FIBERS_COMPILE = "0";
+			assert.equal(
+				await compile("async function f() { await x; }"),
+				"async function f() {\n  await x;\n}",
+			);
+		});
+
+		test("=1 compiles on a build machine without fibers", async () => {
+			Object.defineProperty(process, "platform", { value: "freebsd" });
+			process.env.VLASKY_FIBERS_COMPILE = "1";
+			assert.match(
+				await compile("async function f() { await x; }"),
+				/_fibers\.run\(/,
+			);
+		});
+	});
+
 	describe("on a platform without fibers", () => {
 		const platform = Object.getOwnPropertyDescriptor(process, "platform");
 		before(() =>
