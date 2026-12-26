@@ -249,6 +249,12 @@ Inherited from `winstonpos:fibers` (on x64 Linux there too):
 - **Compiled async `find` hooks of `matb33:collection-hooks`** are plain functions to it (it
   looks at `constructor.name`), so it neither refuses nor awaits them as it does native async
   hooks: a compiled `before.find` hook that awaits may run after the query.
+- **`findOneAsync()` in a fiber** waits for its query before returning its promise (Meteor
+  runs `find().fetch()` inside it, which is synchronous in a fiber), so several of them in
+  one method run one after another rather than together. The results are the same.
+- **A wrapper on a cursor method that chains `.then()`** on the method it replaced gets an
+  array, not a promise, when called synchronously in a fiber (`fetchAsync()` and friends are
+  not affected).
 - **Compiled `for await`** calls the iterator's `return()` with one argument on `break`
   (natively none), and reads `value` from the final result.
 
