@@ -51,3 +51,5 @@ jobs:
         run: meteor --release 3.5.4 test-packages --once --driver-package meteortesting:mocha ./
       - name: Plugin tests
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/babel-plugin.test.mjs test/rspack-loader.test.mjs
+      - name: App check (the package in an app's packages folder, with the Babel plugin)
+        run: node test/app/check.mjs 3.5.4

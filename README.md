@@ -298,5 +298,7 @@ npm run test-watch
 collection write methods with `cultofcoders:redis-oplog` (against a Redis stand-in,
 `test/fake-redis.ts`). `test/collection-hooks.test.ts` checks the hooks of synchronous calls (also `upsert`, with
 `test/upsert-hooks.ts`), `test/ddp.test.ts` methods and publications.
+`test/app/check.mjs` creates a Meteor app with this package in its `packages/` folder and the
+Babel plugin set up, and the app checks itself at startup (`node test/app/check.mjs [release]`).
 `test/babel-plugin.test.mjs` compiles code with the plugin and runs it with the runtime of
 `src/async-runtime.ts`; `test/rspack-loader.test.mjs` calls the loader as Rspack does.
