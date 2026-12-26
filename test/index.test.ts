@@ -181,6 +181,37 @@ describe("meteor-fibers", () => {
 					assert.deepEqual(Collection.find({ _id: "test" }).fetch(), [result]);
 				}));
 
+			it("an *Async cursor method that yields leaves other fibers' synchronous calls alone", async () => {
+				const original = Cursor.prototype.fetch;
+				let release = () => {};
+				const gate = new Promise<void>((resolve) => {
+					release = resolve;
+				});
+				// Only the first call (the fetchAsync below) waits; findOne fetches too.
+				let gated = true;
+				Cursor.prototype.fetch = function (this: unknown, ...args: unknown[]) {
+					if (gated) {
+						gated = false;
+						Fiber.await(gate);
+					}
+					return original?.apply(this as never, args as never);
+				};
+				try {
+					const first = Fiber.run(() =>
+						Fiber.await(Collection.find({ _id: "test" }).fetchAsync()),
+					);
+					const second = await Fiber.run(() =>
+						Collection.findOne({ _id: "test" }),
+					);
+					release();
+					assert.deepEqual(second, { _id: "test", extraProp: 1 });
+					assert.equal((await first).length, 1);
+				} finally {
+					release();
+					Cursor.prototype.fetch = original;
+				}
+			});
+
 			it("remove", () =>
 				Fiber.run(() => {
 					assert.equal(Collection.remove({ _id: "test" }), 1);

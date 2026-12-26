@@ -24,18 +24,23 @@ Fiber.setRefusedAwaitHandler((reason, refusal) => {
 });
 
 /**
- * Above zero while a cursor's *Async method runs its synchronous counterpart: Meteor's
- * fetchAsync, mapAsync and forEachAsync are `this.fetch()` and so on, and must still return
- * a promise, also in a fiber.
+ * The cursor whose *Async method is calling its synchronous counterpart: Meteor's fetchAsync,
+ * mapAsync and forEachAsync are `this.fetch()` and so on, which must still return a promise,
+ * also in a fiber. Consumed by that call, on entry, so it applies to nothing else, even if
+ * the call yields to other fibers.
  */
-let inAsyncCursorMethod = 0;
+let asyncCursorCall: unknown;
 
 const fiberify = <This, Args extends unknown[], R>(
 	method: (this: This, ...args: Args) => R,
 	fiberMethod: (this: This, ...args: Args) => R | PromiseLike<R> = method,
 ) =>
 	function (this: This, ...args: Args): R {
-		if (!Fiber.inFiber() || inAsyncCursorMethod > 0) {
+		if (asyncCursorCall !== undefined && asyncCursorCall === this) {
+			asyncCursorCall = undefined;
+			return method.apply(this, args);
+		}
+		if (!Fiber.inFiber()) {
 			return method.apply(this, args);
 		}
 
@@ -281,14 +286,14 @@ for (const methodName of ASYNC_CURSOR_METHODS) {
 				this: unknown,
 				...args: unknown[]
 			) {
-				inAsyncCursorMethod++;
-				let result: unknown;
+				asyncCursorCall = this;
 				try {
-					result = prevAsync.apply(this as never, args as never);
+					return Promise.resolve(prevAsync.apply(this as never, args as never));
+				} catch (error) {
+					return Promise.reject(error);
 				} finally {
-					inAsyncCursorMethod--;
+					asyncCursorCall = undefined;
 				}
-				return Promise.resolve(result);
 			};
 		}
 	}
