@@ -113,13 +113,26 @@ module.exports = function fibersAsync(api) {
 
 		// The body's own awaits, returns and for-awaits; nested functions were compiled already
 		// (Function exit runs inside out), and their awaits and returns are theirs.
-		path.get("body").traverse({
+		/** @param {import("@babel/core").NodePath<import("@babel/types").AwaitExpression>} p */
+		const replaceAwait = (p) => {
+			p.replaceWith(call(state, p, "await", [p.node.argument]));
+		};
+		/** @type {import("@babel/core").Visitor} */
+		const visitor = {
 			Function(inner) {
+				// A computed method key (`{ [await x]() {} }`) is evaluated by the enclosing
+				// function, so its awaits are this body's; only the method's params and body
+				// are its own.
+				if ("computed" in inner.node && inner.node.computed) {
+					const key = /** @type {import("@babel/core").NodePath} */ (
+						inner.get("key")
+					);
+					if (key.isAwaitExpression()) replaceAwait(key);
+					key.traverse(visitor);
+				}
 				inner.skip();
 			},
-			AwaitExpression(p) {
-				p.replaceWith(call(state, p, "await", [p.node.argument]));
-			},
+			AwaitExpression: replaceAwait,
 			ReturnStatement(p) {
 				// Mutated, not replaced: a replacement would be visited again.
 				if (p.node.argument) {
@@ -139,7 +152,8 @@ module.exports = function fibersAsync(api) {
 					);
 				}
 			},
-		});
+		};
+		path.get("body").traverse(visitor);
 
 		const body = /** @type {import("@babel/types").BlockStatement} */ (fn.body);
 		// Directives ("use strict") stay on the function.

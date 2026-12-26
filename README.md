@@ -164,7 +164,9 @@ function f(a) {
   (for example built on a Mac and deployed with Meteor Up), the server's platform is what
   matters: compiled code needs fibers at runtime, and on a server without them it throws
   `Fibers implementation not available`. Set `VLASKY_FIBERS_COMPILE=1` (compile) or `0`
-  (don't) in the build's environment to decide for the server.
+  (don't) in the build's environment to decide for the server. Meteor's Babel cache does not
+  notice the variable, so after changing it delete the app's `.meteor/local/plugin-cache`
+  before building (a fresh checkout, as in most deployment pipelines, has none).
 - A call costs a fiber start (about 1.5 µs) on top of the function's own work.
 
 ### Packages and app code built by Meteor

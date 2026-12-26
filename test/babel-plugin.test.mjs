@@ -61,6 +61,21 @@ describe("babel-plugin", () => {
 		assert.deepEqual(result, [true, true, 6]);
 	});
 
+	test("an await in a computed method key belongs to the enclosing function", async () => {
+		const result = await run(
+			`
+			async function f() {
+				const o = { [await sleep(1, "x")]() { return 1; } };
+				class C { static async [await sleep(1, "y")]() { await sleep(1); return Fiber.inFiber(); } }
+				return [o.x(), await C.y()];
+			}
+			return f();
+			`,
+			scope,
+		);
+		assert.deepEqual(result, [1, true]);
+	});
+
 	test("works outside a fiber: each call starts its own", async () => {
 		const result = await run(
 			`
